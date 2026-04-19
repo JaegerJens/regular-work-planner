@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HouseWork ToDo</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --bg: #f5f7fa;
+            --text: #333;
+            --danger: #ff5252;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px; /* Prevents iOS zoom on focus */
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+        }
+
+        button#add-btn {
+            padding: 12px 20px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            gap: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Custom Checkbox for larger touch area */
+        .checkbox-container {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .task-text-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-text {
+            font-size: 16px;
+            word-break: break-word;
+        }
+
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        .delete-btn {
+            background-color: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .delete-btn:active {
+            background-color: var(--danger);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>🏠 House Work</h1>
+    
+    <div class="input-group">
+        <input type="text" id="task-input" placeholder="Add new chore..." autocomplete="off">
+        <button id="add-btn">Add</button>
+    </div>
+
+    <ul id="task-list"></ul>
+</div>
+
+<script>
+    const taskInput = document.getElementById('task-input');
+    const addBtn = document.getElementById('add-btn');
+    const taskList = document.getElementById('task-list');
+
+    // State management
+    let tasks = JSON.parse(localStorage.getItem('housework_tasks')) || [];
+
+    function saveTasks() {
+        localStorage.setItem('housework_tasks', JSON.stringify(tasks));
+    }
+
+    function formatTimeAgo(timestamp) {
+        if (!timestamp) return "";
+        
+        const now = new Date().getTime();
+        const diff = now - timestamp;
+        
+        const msPerDay = 1000 * 60 * 60 * 24;
+        const totalDays = Math.floor(diff / msPerDay);
+        
+        const weeks = Math.floor(totalDays / 7);
+        const days = totalDays % 7;
+
+        if (weeks === 0 && days === 0) return "Just now";
+        return `${weeks}w ${days}d`;
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+
+        tasks.forEach((task, index) => {
+            const li = document.createElement('li');
+            li.className = 'task-item';
+
+            li.innerHTML = `
+                <input type="checkbox" class="checkbox-container" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">
+                <div class="task-text-wrapper">
+                    <span class="task-text ${task.completed ? 'completed' : ''}">${task.text}</span>
+                    <span class="timestamp">Last changed: ${formatTimeAgo(task.lastChanged)}</span>
+                </div>
+                <button class="delete-btn" onclick="deleteTask(${index})">✕</button>
+            `;
+            taskList.appendChild(li);
+        });
+    }
+
+    function addTask() {
+        const text = taskInput.value.trim();
+        if (text === '') return;
+
+        const newTask = {
+            text: text,
+            completed: false,
+            lastChanged: Date.now()
+        };
+
+        tasks.push(newTask);
+        saveTasks();
+        renderTasks();
+        taskInput.value = '';
+    }
+
+    window.toggleTask = function(index) {
+        tasks[index].completed = !tasks[index].completed;
+        tasks[index].lastChanged = Date.now();
+        saveTasks();
+        renderTasks();
+    };
+
+    window.deleteTask = function(index) {
+        tasks.splice(index, 1);
+        saveTasks();
+        renderTasks();
+    };
+
+    // Event Listeners
+    addBtn.addEventListener('click', addTask);
+
+    taskInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTask();
+    });
+
+    // Refresh timestamps every minute to keep "w d" accurate without page reload
+    setInterval(renderTasks, 60000);
+
+    // Initial Render
+    renderTasks();
+</script>
+
+</body>
+</html>
