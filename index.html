@@ -182,6 +182,9 @@
     function renderTasks() {
         taskList.innerHTML = '';
 
+        // Sort tasks by lastChanged ascending (oldest first)
+        tasks.sort((a, b) => a.lastChanged - b.lastChanged);
+
         tasks.forEach((task, index) => {
             const li = document.createElement('li');
             li.className = 'task-item';
