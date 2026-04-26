@@ -218,8 +218,13 @@
     }
 
     window.toggleTask = function(index) {
-        tasks[index].completed = !tasks[index].completed;
-        tasks[index].lastChanged = Date.now();
+        const task = tasks[index];
+        task.completed = !task.completed;
+
+        if (task.completed) {
+            task.lastChanged = Date.now();
+        }
+
         saveTasks();
         renderTasks();
     };
